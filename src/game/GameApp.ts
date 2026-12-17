@@ -18,7 +18,6 @@ import type {
 } from "../../shared/types";
 import {
   COLOR_THEMES,
-  DEFAULT_CPU_LOADOUT,
   DEFAULT_PLAYER_LOADOUT,
   WEAPONS,
 } from "../../shared/weapons";
@@ -245,13 +244,18 @@ export class GameApp {
     }
     if (difficulty === "hard") {
       return {
-        name: "APEX-PUNCHER",
+        name: "KING-BOSS",
         leftWeapon: "hammer",
-        rightWeapon: "sword",
+        rightWeapon: "hook",
         theme: "crimson",
       };
     }
-    return { ...DEFAULT_CPU_LOADOUT };
+    return {
+      name: "TALL-BOT",
+      leftWeapon: "fist",
+      rightWeapon: "spring",
+      theme: "sakura",
+    };
   }
 
   // --- Online Room & WebRTC ---
@@ -478,6 +482,15 @@ export class GameApp {
 
     const localLoadout = this.localFighterId === 0 ? loadout0 : loadout1;
     const oppLoadout = this.localFighterId === 0 ? loadout1 : loadout0;
+    this.sceneManager.setOpponentBodyStyle(
+      this.mode === "cpu_battle"
+        ? this.cpuDifficulty === "hard"
+          ? "boss"
+          : this.cpuDifficulty === "normal"
+            ? "tall"
+            : "catT"
+        : "catT",
+    );
     this.sceneManager.localRobot.rebuild(localLoadout);
     this.sceneManager.opponentRobot.rebuild(oppLoadout);
 
