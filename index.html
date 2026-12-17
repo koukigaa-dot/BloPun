@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>BloPun — Online Block Puncher</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container"></div>
+
+      <!-- Slow-motion / Just Dodge screen FX overlay -->
+      <div id="fx-vignette" class="fx-vignette"></div>
+      <div id="floating-layer" class="floating-layer"></div>
+      <div id="callout-banner" class="callout-banner hidden"></div>
+
+      <!-- Top utility bar -->
+      <div class="top-utility">
+        <span id="net-badge" class="net-badge hidden"></span>
+        <button id="btn-mute" class="icon-btn ui-interactive" title="音量切替">
+          🔊
+        </button>
+      </div>
+
+      <!-- TITLE SCREEN -->
+      <section id="screen-title" class="screen overlay-center">
+        <div class="title-card ui-interactive">
+          <div class="brand-tag">ONLINE 3D ROBOT BOXING</div>
+          <h1 class="brand-title">BLO<span>PUN</span></h1>
+          <p class="brand-sub">
+            長押しで構え、左右ドラッグで回避＆狙い、離して叩き潰せ！
+          </p>
+
+          <div class="menu-stack">
+            <button id="btn-go-online" class="btn btn-primary btn-lg">
+              ⚡ オンライン対戦（ルームID）
+            </button>
+            <div class="cpu-row">
+              <button data-cpu="easy" class="btn btn-secondary">
+                🤖 CPU (EASY)
+              </button>
+              <button data-cpu="normal" class="btn btn-secondary">
+                🤖 CPU (NORMAL)
+              </button>
+              <button data-cpu="hard" class="btn btn-danger">
+                🔥 CPU (HARD)
+              </button>
+            </div>
+            <button id="btn-go-garage" class="btn btn-outline">
+              🔧 ガレージ（腕パーツ＆カラー変更）
+            </button>
+          </div>
+
+          <div class="quick-loadout-bar" id="title-loadout-summary"></div>
+        </div>
+      </section>
+
+      <!-- GARAGE SCREEN -->
+      <section id="screen-garage" class="screen overlay-bottom hidden">
+        <div class="garage-panel ui-interactive">
+          <div class="panel-header">
+            <h2>🔧 ロボット・ガレージ</h2>
+            <button id="btn-garage-back" class="btn btn-sm btn-primary">
+              完了して戻る
+            </button>
+          </div>
+
+          <div class="garage-top-row">
+            <label class="field-inline">
+              <span>機体名</span>
+              <input
+                id="input-player-name"
+                type="text"
+                maxlength="12"
+                placeholder="PLAYER"
+              />
+            </label>
+            <div class="theme-picker" id="theme-picker"></div>
+          </div>
+
+          <div class="arm-tabs">
+            <button id="tab-arm-left" class="arm-tab active">
+              左腕: <strong id="label-left-weapon">FIST</strong>
+            </button>
+            <button id="tab-arm-right" class="arm-tab">
+              右腕: <strong id="label-right-weapon">HAMMER</strong>
+            </button>
+          </div>
+
+          <div id="weapon-grid" class="weapon-grid"></div>
+        </div>
+      </section>
+
+      <!-- ONLINE ROOM SCREEN -->
+      <section id="screen-online" class="screen overlay-center hidden">
+        <div class="online-card ui-interactive">
+          <div class="panel-header">
+            <h2>⚡ オンライン対戦ルーム</h2>
+            <button id="btn-online-back" class="btn btn-sm btn-outline">
+              戻る
+            </button>
+          </div>
+
+          <!-- Step 1: Create or Join -->
+          <div id="online-entry">
+            <div class="online-actions">
+              <button id="btn-create-room" class="btn btn-primary btn-lg">
+                ＋ 新しいルームを作成
+              </button>
+              <div class="divider"><span>またはルームIDで参加</span></div>
+              <div class="join-row">
+                <input
+                  id="input-room-id"
+                  type="text"
+                  maxlength="8"
+                  placeholder="例: K7M9P2"
+                  autocomplete="off"
+                />
+                <button id="btn-join-room" class="btn btn-secondary">
+                  参加する
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Connected Room Lobby -->
+          <div id="online-lobby" class="hidden">
+            <div class="room-id-box">
+              <div class="room-id-label">ROOM ID</div>
+              <div id="display-room-id" class="room-id-code">------</div>
+              <div class="room-copy-row">
+                <button id="btn-copy-id" class="btn btn-sm btn-outline">
+                  IDをコピー
+                </button>
+                <button id="btn-copy-link" class="btn btn-sm btn-outline">
+                  招待URLをコピー
+                </button>
+              </div>
+            </div>
+
+            <div id="lobby-status" class="lobby-status">
+              対戦相手の参加を待っています...
+            </div>
+
+            <div class="versus-cards">
+              <div class="fighter-slot" id="slot-local">
+                <div class="slot-role">あなた</div>
+                <div class="slot-name" id="lobby-local-name">PLAYER</div>
+                <div class="slot-weapons" id="lobby-local-weapons"></div>
+                <div class="slot-ready" id="lobby-local-ready">待機中</div>
+              </div>
+              <div class="vs-badge">VS</div>
+              <div class="fighter-slot" id="slot-remote">
+                <div class="slot-role">対戦相手</div>
+                <div class="slot-name" id="lobby-remote-name">---</div>
+                <div class="slot-weapons" id="lobby-remote-weapons"></div>
+                <div class="slot-ready" id="lobby-remote-ready">未接続</div>
+              </div>
+            </div>
+
+            <div class="lobby-footer">
+              <button id="btn-lobby-garage" class="btn btn-outline">
+                🔧 装備変更
+              </button>
+              <button id="btn-toggle-ready" class="btn btn-secondary" disabled>
+                準備OK
+              </button>
+              <button id="btn-start-online" class="btn btn-primary hidden" disabled>
+                🥊 バトル開始！
+              </button>
+            </div>
+          </div>
+
+          <div id="online-error" class="error-banner hidden"></div>
+        </div>
+      </section>
+
+      <!-- BATTLE HUD -->
+      <section id="screen-battle" class="screen battle-hud hidden">
+        <!-- Opponent Status (Top) -->
+        <div class="hud-top">
+          <div class="hud-opp-bar">
+            <div class="hud-name-row">
+              <span id="hud-opp-name" class="hud-name">OPPONENT</span>
+              <span id="hud-opp-hp-text" class="hud-hp-num">150 / 150</span>
+            </div>
+            <div class="hp-track hp-track-lg">
+              <div id="hud-opp-head-fill" class="hp-fill hp-opp"></div>
+            </div>
+            <div class="arm-hp-row">
+              <!-- Note: Opponent's right arm is visually on screen LEFT -->
+              <div class="mini-arm" id="hud-opp-rarm-box">
+                <span class="mini-label" id="hud-opp-rarm-label">R: FIST</span>
+                <div class="hp-track">
+                  <div id="hud-opp-rarm-fill" class="hp-fill hp-arm"></div>
+                </div>
+              </div>
+              <div class="mini-arm" id="hud-opp-larm-box">
+                <span class="mini-label" id="hud-opp-larm-label">L: FIST</span>
+                <div class="hp-track">
+                  <div id="hud-opp-larm-fill" class="hp-fill hp-arm"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-battle-quit" class="btn btn-sm btn-outline ui-interactive">
+            終了
+          </button>
+        </div>
+
+        <!-- Center Countdown -->
+        <div id="hud-countdown" class="countdown-text hidden">3</div>
+
+        <!-- Local Player Status (Bottom) -->
+        <div class="hud-bottom">
+          <div id="hud-aim-pill" class="aim-pill hidden">狙い: 顔面 (HEAD)</div>
+
+          <div class="charge-track">
+            <div id="hud-charge-fill" class="charge-fill"></div>
+          </div>
+
+          <div class="hud-self-bar">
+            <div class="arm-hp-row">
+              <div class="mini-arm" id="hud-self-larm-box">
+                <span class="mini-label" id="hud-self-larm-label">L: FIST</span>
+                <div class="hp-track">
+                  <div id="hud-self-larm-fill" class="hp-fill hp-arm-self"></div>
+                </div>
+              </div>
+              <div class="mini-arm" id="hud-self-rarm-box">
+                <span class="mini-label" id="hud-self-rarm-label">R: HAMMER</span>
+                <div class="hp-track">
+                  <div id="hud-self-rarm-fill" class="hp-fill hp-arm-self"></div>
+                </div>
+              </div>
+            </div>
+            <div class="hud-name-row">
+              <span id="hud-self-name" class="hud-name">PLAYER</span>
+              <span id="hud-self-hp-text" class="hud-hp-num">150 / 150</span>
+            </div>
+            <div class="hp-track hp-track-lg">
+              <div id="hud-self-head-fill" class="hp-fill hp-self"></div>
+            </div>
+          </div>
+
+          <div class="controls-hint">
+            長押しでチャージ → 左右ドラッグで回避＆狙い → 離してパンチ（PC: A/D回避・Spaceパンチも可）
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULT OVERLAY -->
+      <section id="screen-result" class="screen overlay-center hidden">
+        <div class="result-card ui-interactive">
+          <div id="result-badge" class="result-badge">KNOCKOUT!</div>
+          <h2 id="result-title" class="result-title">YOU WIN!</h2>
+          <div id="result-stats" class="result-stats"></div>
+          <div class="result-actions">
+            <button id="btn-rematch" class="btn btn-primary btn-lg">
+              🔥 もう一戦（リマッチ）
+            </button>
+            <button id="btn-result-lobby" class="btn btn-outline">
+              メニューへ戻る
+            </button>
+          </div>
+          <div id="rematch-status" class="rematch-status hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
